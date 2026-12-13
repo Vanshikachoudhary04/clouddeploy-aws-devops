@@ -37,3 +37,9 @@ variable "approval_email" {
   type        = string
   default     = ""
 }
+
+variable "enable_codebuild" {
+  description = "Use AWS CodeBuild stages (set false if account CodeBuild concurrency quota is 0; falls back to GitHub Actions CI + native CodePipeline S3 deploy)"
+  type        = bool
+  default     = true
+}

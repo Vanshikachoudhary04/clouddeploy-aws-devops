@@ -67,6 +67,26 @@ data "aws_iam_policy_document" "codepipeline_policy" {
       resources = [var.approval_sns_topic_arn]
     }
   }
+
+  dynamic "statement" {
+    for_each = var.enable_codepipeline_s3_deploy ? [1] : []
+    content {
+      sid    = "DirectS3DeployFallback"
+      effect = "Allow"
+      actions = [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject",
+        "s3:ListBucket"
+      ]
+      resources = [
+        var.staging_bucket_arn,
+        "${var.staging_bucket_arn}/*",
+        var.production_bucket_arn,
+        "${var.production_bucket_arn}/*"
+      ]
+    }
+  }
 }
 
 resource "aws_iam_role_policy" "codepipeline" {

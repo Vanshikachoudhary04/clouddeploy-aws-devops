@@ -44,6 +44,12 @@ variable "approval_sns_topic_arn" {
   default     = ""
 }
 
+variable "enable_codepipeline_s3_deploy" {
+  description = "Grant CodePipeline direct S3 deploy permissions when CodeBuild concurrency is 0"
+  type        = bool
+  default     = false
+}
+
 variable "tags" {
   description = "Resource tags"
   type        = map(string)

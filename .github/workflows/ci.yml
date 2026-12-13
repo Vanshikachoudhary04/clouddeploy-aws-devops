@@ -1,0 +1,59 @@
+name: CloudDeploy CI (Security, Tests & Minify)
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  build-test-and-package:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Node.js dependencies
+        run: npm install --no-fund
+
+      - name: Dependency vulnerability scan (npm audit)
+        run: npm audit --audit-level=high
+
+      - name: Repository secret scan
+        run: npm run secret-scan
+
+      - name: Setup Python & Checkov IaC scanner
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Checkov Terraform security scan
+        run: |
+          pip install --quiet checkov
+          checkov -d terraform --config-file .checkov.yaml
+
+      - name: Run automated website tests
+        run: npm test
+
+      - name: Minify HTML, CSS, and JavaScript
+        run: npm run build
+
+      - name: Publish minified artifact to release branch for AWS CodePipeline
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan release-tmp
+          git rm -rf . >/dev/null 2>&1 || true
+          cp -r dist/* .
+          rm -rf dist node_modules
+          git add -A
+          git commit -m "build: minified release from ${GITHUB_SHA::7}"
+          git push origin HEAD:refs/heads/release --force

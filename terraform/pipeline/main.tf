@@ -101,16 +101,17 @@ resource "aws_sns_topic_subscription" "approval_email" {
 module "iam" {
   source = "../modules/iam"
 
-  project_name                = var.project_name
-  artifact_bucket_arn         = module.artifact_bucket.bucket_arn
-  codestar_connection_arn     = aws_codestarconnections_connection.github.arn
-  codebuild_project_arns      = local.codebuild_project_arns
-  staging_bucket_arn          = data.terraform_remote_state.staging.outputs.s3_bucket_arn
-  staging_distribution_arn    = data.terraform_remote_state.staging.outputs.cloudfront_distribution_arn
-  production_bucket_arn       = data.terraform_remote_state.production.outputs.s3_bucket_arn
-  production_distribution_arn = data.terraform_remote_state.production.outputs.cloudfront_distribution_arn
-  approval_sns_topic_arn      = var.approval_email != "" ? aws_sns_topic.approval[0].arn : ""
-  tags                        = local.common_tags
+  project_name                  = var.project_name
+  artifact_bucket_arn           = module.artifact_bucket.bucket_arn
+  codestar_connection_arn       = aws_codestarconnections_connection.github.arn
+  codebuild_project_arns        = local.codebuild_project_arns
+  staging_bucket_arn            = data.terraform_remote_state.staging.outputs.s3_bucket_arn
+  staging_distribution_arn      = data.terraform_remote_state.staging.outputs.cloudfront_distribution_arn
+  production_bucket_arn         = data.terraform_remote_state.production.outputs.s3_bucket_arn
+  production_distribution_arn   = data.terraform_remote_state.production.outputs.cloudfront_distribution_arn
+  approval_sns_topic_arn        = var.approval_email != "" ? aws_sns_topic.approval[0].arn : ""
+  enable_codepipeline_s3_deploy = !var.enable_codebuild
+  tags                          = local.common_tags
 }
 
 resource "aws_codebuild_project" "build_and_test" {
@@ -251,27 +252,30 @@ resource "aws_codepipeline" "this" {
       configuration = {
         ConnectionArn        = aws_codestarconnections_connection.github.arn
         FullRepositoryId     = var.github_repo
-        BranchName           = var.github_branch
+        BranchName           = var.enable_codebuild ? var.github_branch : "release"
         DetectChanges        = "true"
         OutputArtifactFormat = "CODE_ZIP"
       }
     }
   }
 
-  stage {
-    name = "BuildAndTest"
+  dynamic "stage" {
+    for_each = var.enable_codebuild ? [1] : []
+    content {
+      name = "BuildAndTest"
 
-    action {
-      name             = "SecurityTestAndMinify"
-      category         = "Build"
-      owner            = "AWS"
-      provider         = "CodeBuild"
-      version          = "1"
-      input_artifacts  = ["SourceArtifact"]
-      output_artifacts = ["BuildArtifact"]
+      action {
+        name             = "SecurityTestAndMinify"
+        category         = "Build"
+        owner            = "AWS"
+        provider         = "CodeBuild"
+        version          = "1"
+        input_artifacts  = ["SourceArtifact"]
+        output_artifacts = ["BuildArtifact"]
 
-      configuration = {
-        ProjectName = aws_codebuild_project.build_and_test.name
+        configuration = {
+          ProjectName = aws_codebuild_project.build_and_test.name
+        }
       }
     }
   }
@@ -279,17 +283,37 @@ resource "aws_codepipeline" "this" {
   stage {
     name = "DeployStaging"
 
-    action {
-      name            = "DeployToStagingS3AndCloudFront"
-      category        = "Build"
-      owner           = "AWS"
-      provider        = "CodeBuild"
-      version         = "1"
-      input_artifacts = ["SourceArtifact", "BuildArtifact"]
+    dynamic "action" {
+      for_each = var.enable_codebuild ? [1] : []
+      content {
+        name            = "DeployToStagingS3AndCloudFront"
+        category        = "Build"
+        owner           = "AWS"
+        provider        = "CodeBuild"
+        version         = "1"
+        input_artifacts = ["SourceArtifact", "BuildArtifact"]
 
-      configuration = {
-        ProjectName   = aws_codebuild_project.deploy_staging.name
-        PrimarySource = "SourceArtifact"
+        configuration = {
+          ProjectName   = aws_codebuild_project.deploy_staging.name
+          PrimarySource = "SourceArtifact"
+        }
+      }
+    }
+
+    dynamic "action" {
+      for_each = var.enable_codebuild ? [] : [1]
+      content {
+        name            = "DeployToStagingS3"
+        category        = "Deploy"
+        owner           = "AWS"
+        provider        = "S3"
+        version         = "1"
+        input_artifacts = ["SourceArtifact"]
+
+        configuration = {
+          BucketName = data.terraform_remote_state.staging.outputs.s3_bucket_name
+          Extract    = "true"
+        }
       }
     }
   }
@@ -319,17 +343,37 @@ resource "aws_codepipeline" "this" {
   stage {
     name = "DeployProduction"
 
-    action {
-      name            = "DeployToProductionS3AndCloudFront"
-      category        = "Build"
-      owner           = "AWS"
-      provider        = "CodeBuild"
-      version         = "1"
-      input_artifacts = ["SourceArtifact", "BuildArtifact"]
+    dynamic "action" {
+      for_each = var.enable_codebuild ? [1] : []
+      content {
+        name            = "DeployToProductionS3AndCloudFront"
+        category        = "Build"
+        owner           = "AWS"
+        provider        = "CodeBuild"
+        version         = "1"
+        input_artifacts = ["SourceArtifact", "BuildArtifact"]
 
-      configuration = {
-        ProjectName   = aws_codebuild_project.deploy_production.name
-        PrimarySource = "SourceArtifact"
+        configuration = {
+          ProjectName   = aws_codebuild_project.deploy_production.name
+          PrimarySource = "SourceArtifact"
+        }
+      }
+    }
+
+    dynamic "action" {
+      for_each = var.enable_codebuild ? [] : [1]
+      content {
+        name            = "DeployToProductionS3"
+        category        = "Deploy"
+        owner           = "AWS"
+        provider        = "S3"
+        version         = "1"
+        input_artifacts = ["SourceArtifact"]
+
+        configuration = {
+          BucketName = data.terraform_remote_state.production.outputs.s3_bucket_name
+          Extract    = "true"
+        }
       }
     }
   }
