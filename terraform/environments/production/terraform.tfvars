@@ -1,8 +1,9 @@
 aws_region                = "ap-south-1"
-project_name              = "clouddeploy"
+project_name              = "itcloud"
 environment               = "production"
 owner                     = "BTech-IT-Student"
 alert_email               = "vanshikachoudhary0408@gmail.com"
+enable_cloudfront         = false
 price_class               = "PriceClass_100"
 use_custom_domain         = false
 domain_name               = ""

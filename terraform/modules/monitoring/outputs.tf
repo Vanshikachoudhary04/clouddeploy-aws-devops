@@ -10,9 +10,10 @@ output "dashboard_name" {
 
 output "alarm_names" {
   description = "List of CloudWatch alarm names created for this environment"
-  value = [
-    aws_cloudwatch_metric_alarm.cloudfront_4xx_high.alarm_name,
-    aws_cloudwatch_metric_alarm.cloudfront_5xx_high.alarm_name,
-    aws_cloudwatch_metric_alarm.cloudfront_cache_hit_low.alarm_name
-  ]
+  value = concat(
+    aws_cloudwatch_metric_alarm.cloudfront_4xx_high[*].alarm_name,
+    aws_cloudwatch_metric_alarm.cloudfront_5xx_high[*].alarm_name,
+    aws_cloudwatch_metric_alarm.cloudfront_cache_hit_low[*].alarm_name,
+    aws_cloudwatch_metric_alarm.website_health_check[*].alarm_name
+  )
 }

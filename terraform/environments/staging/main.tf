@@ -9,7 +9,7 @@ terraform {
   }
 
   backend "s3" {
-    key          = "environments/staging/terraform.tfstate"
+    key          = "itcloud/staging/terraform.tfstate"
     region       = "ap-south-1"
     encrypt      = true
     use_lockfile = true
@@ -58,13 +58,15 @@ locals {
 module "s3" {
   source = "../../modules/s3"
 
-  bucket_name   = local.bucket_name
-  environment   = var.environment
-  force_destroy = true
-  tags          = local.common_tags
+  bucket_name            = local.bucket_name
+  environment            = var.environment
+  force_destroy          = true
+  enable_website_hosting = !var.enable_cloudfront
+  tags                   = local.common_tags
 }
 
 module "cloudfront" {
+  count  = var.enable_cloudfront ? 1 : 0
   source = "../../modules/cloudfront"
 
   providers = {
@@ -96,7 +98,7 @@ module "monitoring" {
   project_name        = var.project_name
   environment         = var.environment
   aws_region          = var.aws_region
-  distribution_id     = module.cloudfront.distribution_id
+  distribution_id     = var.enable_cloudfront ? module.cloudfront[0].distribution_id : ""
   s3_bucket_id        = module.s3.bucket_id
   alert_email         = var.alert_email
   error_4xx_threshold = var.error_4xx_threshold
@@ -106,14 +108,14 @@ module "monitoring" {
 
 resource "aws_ssm_parameter" "s3_bucket_name" {
   name        = "/${var.project_name}/${var.environment}/s3_bucket_name"
-  description = "Private S3 bucket name for ${var.environment}"
+  description = "S3 bucket name for ${var.environment}"
   type        = "String"
   value       = module.s3.bucket_id
 }
 
 resource "aws_ssm_parameter" "cloudfront_distribution_id" {
   name        = "/${var.project_name}/${var.environment}/cloudfront_distribution_id"
-  description = "CloudFront distribution ID for ${var.environment}"
+  description = "CloudFront distribution ID for ${var.environment} (NONE if skipped)"
   type        = "String"
-  value       = module.cloudfront.distribution_id
+  value       = var.enable_cloudfront ? module.cloudfront[0].distribution_id : "NONE"
 }

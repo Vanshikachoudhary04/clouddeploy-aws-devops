@@ -1,31 +1,31 @@
 output "s3_bucket_name" {
-  description = "Private Staging S3 bucket name"
+  description = "Staging S3 bucket name"
   value       = module.s3.bucket_id
 }
 
 output "s3_bucket_arn" {
-  description = "Private Staging S3 bucket ARN"
+  description = "Staging S3 bucket ARN"
   value       = module.s3.bucket_arn
 }
 
 output "cloudfront_distribution_id" {
   description = "Staging CloudFront distribution ID"
-  value       = module.cloudfront.distribution_id
+  value       = var.enable_cloudfront ? module.cloudfront[0].distribution_id : ""
 }
 
 output "cloudfront_distribution_arn" {
   description = "Staging CloudFront distribution ARN"
-  value       = module.cloudfront.distribution_arn
+  value       = var.enable_cloudfront ? module.cloudfront[0].distribution_arn : ""
 }
 
 output "cloudfront_url" {
-  description = "Live HTTPS Staging URL"
-  value       = "https://${module.cloudfront.distribution_domain_name}"
+  description = "Live Staging website URL"
+  value       = var.enable_cloudfront ? "https://${module.cloudfront[0].distribution_domain_name}" : "http://${module.s3.website_endpoint}"
 }
 
 output "oac_id" {
   description = "Staging CloudFront Origin Access Control ID"
-  value       = module.cloudfront.oac_id
+  value       = var.enable_cloudfront ? module.cloudfront[0].oac_id : ""
 }
 
 output "cloudwatch_dashboard_name" {

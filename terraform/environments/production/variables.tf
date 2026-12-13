@@ -57,6 +57,12 @@ variable "enable_additional_metrics" {
   default     = true
 }
 
+variable "enable_cloudfront" {
+  description = "Enable CloudFront + OAC (set false only if AWS account verification blocks CloudFront)"
+  type        = bool
+  default     = true
+}
+
 variable "error_4xx_threshold" {
   description = "4xx error percentage alarm threshold"
   type        = number

@@ -9,7 +9,7 @@ terraform {
   }
 
   backend "s3" {
-    key          = "pipeline/terraform.tfstate"
+    key          = "itcloud/pipeline/terraform.tfstate"
     region       = "ap-south-1"
     encrypt      = true
     use_lockfile = true
@@ -35,7 +35,7 @@ data "terraform_remote_state" "staging" {
   backend = "s3"
   config = {
     bucket = var.tfstate_bucket_name
-    key    = "environments/staging/terraform.tfstate"
+    key    = "itcloud/staging/terraform.tfstate"
     region = var.aws_region
   }
 }
@@ -44,7 +44,7 @@ data "terraform_remote_state" "production" {
   backend = "s3"
   config = {
     bucket = var.tfstate_bucket_name
-    key    = "environments/production/terraform.tfstate"
+    key    = "itcloud/production/terraform.tfstate"
     region = var.aws_region
   }
 }
@@ -171,7 +171,7 @@ resource "aws_codebuild_project" "deploy_staging" {
 
     environment_variable {
       name  = "DISTRIBUTION_ID"
-      value = data.terraform_remote_state.staging.outputs.cloudfront_distribution_id
+      value = data.terraform_remote_state.staging.outputs.cloudfront_distribution_id != "" ? data.terraform_remote_state.staging.outputs.cloudfront_distribution_id : "NONE"
     }
   }
 
@@ -216,7 +216,7 @@ resource "aws_codebuild_project" "deploy_production" {
 
     environment_variable {
       name  = "DISTRIBUTION_ID"
-      value = data.terraform_remote_state.production.outputs.cloudfront_distribution_id
+      value = data.terraform_remote_state.production.outputs.cloudfront_distribution_id != "" ? data.terraform_remote_state.production.outputs.cloudfront_distribution_id : "NONE"
     }
   }
 

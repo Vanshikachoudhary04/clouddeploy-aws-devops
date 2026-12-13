@@ -121,7 +121,7 @@ resource "aws_cloudfront_distribution" "this" {
     cloudfront_default_certificate = local.effective_acm_arn == ""
     acm_certificate_arn            = local.effective_acm_arn != "" ? local.effective_acm_arn : null
     ssl_support_method             = local.effective_acm_arn != "" ? "sni-only" : null
-    minimum_protocol_policy        = local.effective_acm_arn != "" ? "TLSv1.2_2021" : "TLSv1"
+    minimum_protocol_version       = local.effective_acm_arn != "" ? "TLSv1.2_2021" : "TLSv1"
   }
 
   tags = merge(

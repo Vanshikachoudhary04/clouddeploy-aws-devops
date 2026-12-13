@@ -182,14 +182,17 @@ data "aws_iam_policy_document" "staging_deploy_policy" {
     resources = ["${var.staging_bucket_arn}/*"]
   }
 
-  statement {
-    sid    = "InvalidateStagingCloudFront"
-    effect = "Allow"
-    actions = [
-      "cloudfront:CreateInvalidation",
-      "cloudfront:GetInvalidation"
-    ]
-    resources = [var.staging_distribution_arn]
+  dynamic "statement" {
+    for_each = var.staging_distribution_arn != "" ? [1] : []
+    content {
+      sid    = "InvalidateStagingCloudFront"
+      effect = "Allow"
+      actions = [
+        "cloudfront:CreateInvalidation",
+        "cloudfront:GetInvalidation"
+      ]
+      resources = [var.staging_distribution_arn]
+    }
   }
 
   statement {
@@ -256,14 +259,17 @@ data "aws_iam_policy_document" "production_deploy_policy" {
     resources = ["${var.production_bucket_arn}/*"]
   }
 
-  statement {
-    sid    = "InvalidateProductionCloudFront"
-    effect = "Allow"
-    actions = [
-      "cloudfront:CreateInvalidation",
-      "cloudfront:GetInvalidation"
-    ]
-    resources = [var.production_distribution_arn]
+  dynamic "statement" {
+    for_each = var.production_distribution_arn != "" ? [1] : []
+    content {
+      sid    = "InvalidateProductionCloudFront"
+      effect = "Allow"
+      actions = [
+        "cloudfront:CreateInvalidation",
+        "cloudfront:GetInvalidation"
+      ]
+      resources = [var.production_distribution_arn]
+    }
   }
 
   statement {
