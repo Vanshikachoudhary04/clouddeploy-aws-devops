@@ -1,0 +1,12 @@
+aws_region                = "ap-south-1"
+project_name              = "clouddeploy"
+environment               = "staging"
+owner                     = "BTech-IT-Student"
+alert_email               = "vanshikachoudhary0408@gmail.com"
+price_class               = "PriceClass_100"
+use_custom_domain         = false
+domain_name               = ""
+acm_certificate_arn       = ""
+enable_additional_metrics = true
+error_4xx_threshold       = 5
+error_5xx_threshold       = 1

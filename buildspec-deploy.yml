@@ -1,0 +1,8 @@
+version: 0.2
+
+phases:
+  build:
+    commands:
+      - echo "Starting deployment for environment ${TARGET_ENV}..."
+      - chmod +x scripts/deploy.sh
+      - ./scripts/deploy.sh

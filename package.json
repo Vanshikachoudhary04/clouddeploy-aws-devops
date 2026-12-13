@@ -1,0 +1,17 @@
+{
+  "name": "clouddeploy-aws-devops",
+  "version": "1.0.0",
+  "description": "CloudDeploy - Automated Multi-Environment Static Website Deployment on AWS (UC11)",
+  "private": true,
+  "scripts": {
+    "test": "node tests/website.test.js",
+    "secret-scan": "node scripts/secret-scan.js",
+    "build": "node scripts/build.js",
+    "verify": "npm run secret-scan && npm test && npm run build"
+  },
+  "devDependencies": {
+    "clean-css-cli": "^5.6.3",
+    "html-minifier-terser": "^7.2.0",
+    "terser": "^5.36.0"
+  }
+}

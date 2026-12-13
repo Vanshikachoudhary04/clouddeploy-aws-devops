@@ -1,0 +1,7 @@
+aws_region          = "ap-south-1"
+project_name        = "clouddeploy"
+owner               = "BTech-IT-Student"
+tfstate_bucket_name = "REPLACE_WITH_BOOTSTRAP_TFSTATE_BUCKET"
+github_repo         = "Vanshikachoudhary04"
+github_branch       = "main"
+approval_email      = "vanshikachoudhary0408@gmail.com"

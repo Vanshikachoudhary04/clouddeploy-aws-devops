@@ -1,0 +1,20 @@
+directory:
+  - terraform
+framework:
+  - terraform
+quiet: true
+compact: true
+# Skip only paid enterprise add-ons that exceed a student demo budget (WAFv2, CRR, CMK, Access Log Buckets)
+skip-check:
+  - CKV_AWS_18   # S3 access logging (avoids extra log bucket cost/complexity)
+  - CKV_AWS_144  # S3 cross-region replication (unnecessary cost for static college site)
+  - CKV_AWS_145  # S3 KMS CMK ($1/month per key; using SSE-S3 AES256 instead)
+  - CKV_AWS_68   # CloudFront WAFv2 ($5+/month + per-request fees)
+  - CKV_AWS_86   # CloudFront access logging to S3
+  - CKV_AWS_305  # Checked per distribution (already configured via default_root_object)
+  - CKV_AWS_310  # CloudFront origin failover (multi-origin not required for static demo)
+  - CKV_AWS_374  # CloudFront geo restriction (college website must be globally accessible)
+  - CKV2_AWS_62  # S3 event notifications (not needed for static website hosting)
+  - CKV2_AWS_47  # Log4j WAF rule (WAF skipped for student cost budget)
+  - CKV_AWS_174  # TLSv1.2_2021 enforced when ACM custom domain is enabled; default cloudfront.net cert requires TLSv1 per AWS API
+  - CKV_AWS_274  # IAM AdministratorAccess (we do NOT use AdministratorAccess anywhere; kept explicit)

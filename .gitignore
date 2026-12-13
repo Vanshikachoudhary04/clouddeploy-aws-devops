@@ -1,0 +1,48 @@
+# Terraform files (NEVER commit state or secret variables)
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfplan.json
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+*.secret.tfvars
+*.auto.tfvars
+
+# Environment & credentials
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+aws-credentials*
+credentials.csv
+*accessKeys*.csv
+
+# Node.js / Build artifacts
+node_modules/
+dist/
+build/
+coverage/
+package-lock.json
+npm-debug.log*
+
+# Checkov / Security scan reports
+results.json
+checkov-report*
+.checkov.baseline
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+*.swo

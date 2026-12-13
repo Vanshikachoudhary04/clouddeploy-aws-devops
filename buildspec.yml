@@ -1,0 +1,39 @@
+version: 0.2
+
+env:
+  variables:
+    NODE_ENV: "production"
+
+phases:
+  install:
+    runtime-versions:
+      nodejs: 20
+      python: 3.12
+    commands:
+      - echo "Installing Node.js dependencies..."
+      - npm install --no-fund --no-audit
+      - echo "Installing Checkov for Terraform security scanning..."
+      - pip3 install --quiet checkov
+
+  pre_build:
+    commands:
+      - echo "Running dependency vulnerability scan (npm audit)..."
+      - npm audit --audit-level=high
+      - echo "Running repository secret scan..."
+      - npm run secret-scan
+      - echo "Running Terraform IaC security scan (Checkov)..."
+      - checkov -d terraform --config-file .checkov.yaml
+      - echo "Running automated website tests..."
+      - npm test
+
+  build:
+    commands:
+      - echo "Minifying HTML, CSS, and JavaScript into dist/..."
+      - npm run build
+      - echo "Verifying dist/ output..."
+      - ls -la dist/
+
+artifacts:
+  base-directory: dist
+  files:
+    - "**/*"
