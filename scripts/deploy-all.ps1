@@ -5,16 +5,37 @@ Write-Host "==================================================" -ForegroundColor
 Write-Host " CloudDeploy Automated Multi-Env AWS Deployment" -ForegroundColor Cyan
 Write-Host "==================================================" -ForegroundColor Cyan
 
-# 1. Verify AWS CLI credentials
+# Clear any stale expired session tokens from current terminal before checking AWS CLI
+Remove-Item Env:AWS_ACCESS_KEY_ID, Env:AWS_SECRET_ACCESS_KEY, Env:AWS_SESSION_TOKEN -ErrorAction SilentlyContinue
+
+# 1. Verify AWS CLI credentials and export them for Terraform
 Write-Host "`n[1/5] Checking active AWS account..." -ForegroundColor Yellow
 $IdentityJson = aws sts get-caller-identity 2>&1
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "ERROR: AWS CLI is not configured. Run 'aws configure' first." -ForegroundColor Red
+    Write-Host "ERROR: AWS CLI is not configured or session expired. Run 'aws login' or 'aws configure' first." -ForegroundColor Red
     exit 1
 }
 $Identity = $IdentityJson | ConvertFrom-Json
 $AccountId = $Identity.Account
 Write-Host "Active AWS Account ID: $AccountId ($($Identity.Arn))" -ForegroundColor Green
+
+$ErrorActionPreference = "Continue"
+$CredsJson = aws configure export-credentials --format process 2>$null
+$CredsExit = $LASTEXITCODE
+$ErrorActionPreference = "Stop"
+
+if ($CredsExit -eq 0 -and $CredsJson) {
+    $Creds = $CredsJson | ConvertFrom-Json
+    $env:AWS_ACCESS_KEY_ID = $Creds.AccessKeyId
+    $env:AWS_SECRET_ACCESS_KEY = $Creds.SecretAccessKey
+    if ($Creds.SessionToken) {
+        $env:AWS_SESSION_TOKEN = $Creds.SessionToken
+    } else {
+        Remove-Item Env:AWS_SESSION_TOKEN -ErrorAction SilentlyContinue
+    }
+    $env:AWS_DEFAULT_REGION = "ap-south-1"
+    Write-Host "Synced AWS CLI credentials into Terraform session." -ForegroundColor Green
+}
 
 # 2. Deploy Bootstrap (reuse/import if bucket already exists in account)
 Write-Host "`n[2/5] Preparing Terraform Remote State Bucket..." -ForegroundColor Yellow
@@ -26,11 +47,12 @@ terraform init -input=false
 if ($LASTEXITCODE -ne 0) { Pop-Location; exit 1 }
 
 $ErrorActionPreference = "Continue"
-aws s3api head-bucket --bucket $ExpectedBucket 2>$null
+aws s3api head-bucket --bucket $ExpectedBucket *> $null
 $BucketExists = ($LASTEXITCODE -eq 0)
+$StateResources = terraform state list 2>$null
 $ErrorActionPreference = "Stop"
 
-if ($BucketExists -and -not (Test-Path (Join-Path $BootstrapDir "terraform.tfstate"))) {
+if ($BucketExists -and -not ($StateResources -contains "aws_s3_bucket.tfstate")) {
     Write-Host "Existing state bucket found ($ExpectedBucket) - importing cleanly..." -ForegroundColor Cyan
     terraform import aws_s3_bucket.tfstate $ExpectedBucket
 }
